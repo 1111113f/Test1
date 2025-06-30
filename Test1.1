@@ -1,0 +1,176 @@
+-- Настройки
+local buttonSize = UDim2.new(0, 50, 0, 50)
+local buttonPosition = UDim2.new(1, -60, 0, 10)
+local toggleSize = UDim2.new(0, 30, 0, 30)
+local togglePosition = UDim2.new(1, -35, 0, 70)
+
+-- Создаем основной фрейм для кнопок
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "GameControls"
+screenGui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "ControlsFrame"
+mainFrame.Size = UDim2.new(0, 120, 0, 180) -- Увеличили высоту для новой кнопки
+mainFrame.Position = UDim2.new(1, -130, 0, 10)
+mainFrame.AnchorPoint = Vector2.new(1, 0)
+mainFrame.BackgroundTransparency = 1
+mainFrame.Parent = screenGui
+
+-- Кнопка скорости
+local speedButton = Instance.new("TextButton")
+speedButton.Name = "SpeedButton"
+speedButton.Size = buttonSize
+speedButton.Position = UDim2.new(0, 0, 0, 0)
+speedButton.Text = "Скорость"
+speedButton.TextScaled = true
+speedButton.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+speedButton.Parent = mainFrame
+
+-- Кнопка бесконечных прыжков
+local jumpButton = Instance.new("TextButton")
+jumpButton.Name = "JumpButton"
+jumpButton.Size = buttonSize
+jumpButton.Position = UDim2.new(0, 60, 0, 0)
+jumpButton.Text = "Прыжки"
+jumpButton.TextScaled = true
+jumpButton.BackgroundColor3 = Color3.fromRGB(255, 85, 0)
+jumpButton.Parent = mainFrame
+
+-- Кнопка Noclip (прохождение сквозь стены)
+local noclipButton = Instance.new("TextButton")
+noclipButton.Name = "NoclipButton"
+noclipButton.Size = UDim2.new(0, 110, 0, 50) -- Шире, чтобы занимала две колонки
+noclipButton.Position = UDim2.new(0, 0, 0, 60) -- Под первыми двумя кнопками
+noclipButton.Text = "Noclip"
+noclipButton.TextScaled = true
+noclipButton.BackgroundColor3 = Color3.fromRGB(170, 0, 255)
+noclipButton.Parent = mainFrame
+
+-- Кнопка закрытия
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.Size = UDim2.new(0, 20, 0, 20)
+closeButton.Position = UDim2.new(1, -20, 0, 0)
+closeButton.Text = "X"
+closeButton.TextScaled = true
+closeButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+closeButton.Parent = mainFrame
+
+-- Кнопка открытия (галочка)
+local openButton = Instance.new("TextButton")
+openButton.Name = "OpenButton"
+openButton.Size = toggleSize
+openButton.Position = togglePosition
+openButton.Text = "✓"
+openButton.TextScaled = true
+openButton.BackgroundColor3 = Color3.fromRGB(50, 255, 50)
+openButton.Visible = false
+openButton.Parent = screenGui
+
+-- Логика работы кнопок
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+
+local speedEnabled = false
+local infiniteJumpEnabled = false
+local noclipEnabled = false
+
+-- Функция для Noclip
+local function noclipLoop()
+    while noclipEnabled and character and character:FindFirstChild("Humanoid") do
+        wait(0.1)
+        for _, part in pairs(character:GetDescendants()) do
+            if part:IsA("BasePart") and part.CanCollide then
+                part.CanCollide = false
+            end
+        end
+    end
+end
+
+-- Обработчик кнопки скорости
+speedButton.MouseButton1Click:Connect(function()
+    speedEnabled = not speedEnabled
+    if speedEnabled then
+        humanoid.WalkSpeed = 50
+        speedButton.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+    else
+        humanoid.WalkSpeed = 16
+        speedButton.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+    end
+end)
+
+-- Обработчик кнопки прыжков
+jumpButton.MouseButton1Click:Connect(function()
+    infiniteJumpEnabled = not infiniteJumpEnabled
+    if infiniteJumpEnabled then
+        jumpButton.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+    else
+        jumpButton.BackgroundColor3 = Color3.fromRGB(255, 85, 0)
+    end
+end)
+
+-- Обработчик кнопки Noclip
+noclipButton.MouseButton1Click:Connect(function()
+    noclipEnabled = not noclipEnabled
+    if noclipEnabled then
+        noclipButton.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+        noclipLoop()
+    else
+        noclipButton.BackgroundColor3 = Color3.fromRGB(170, 0, 255)
+        -- Восстанавливаем коллизию для всех частей персонажа
+        if character then
+            for _, part in pairs(character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = true
+                end
+            end
+        end
+    end
+end)
+
+-- Обработчик бесконечных прыжков
+game:GetService("UserInputService").JumpRequest:Connect(function()
+    if infiniteJumpEnabled and humanoid then
+        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+-- Обработчик закрытия/открытия панели
+closeButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = false
+    openButton.Visible = true
+end)
+
+openButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = true
+    openButton.Visible = false
+end)
+
+-- Обновляем персонажа при его изменении
+player.CharacterAdded:Connect(function(newCharacter)
+    character = newCharacter
+    humanoid = character:WaitForChild("Humanoid")
+    
+    -- Сбрасываем настройки при смене персонажа
+    speedEnabled = false
+    infiniteJumpEnabled = false
+    noclipEnabled = false
+    humanoid.WalkSpeed = 16
+    speedButton.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+    jumpButton.BackgroundColor3 = Color3.fromRGB(255, 85, 0)
+    noclipButton.BackgroundColor3 = Color3.fromRGB(170, 0, 255)
+    
+    -- Восстанавливаем коллизию для нового персонажа
+    for _, part in pairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CanCollide = true
+        end
+    end
+    
+    -- Если Noclip был включен, запускаем его снова
+    if noclipEnabled then
+        noclipLoop()
+    end
+end)
